@@ -96,7 +96,7 @@
   /* the usual "as on" date: the last 31 March from April to September (year-end confirmations for the audit), else today */
   function defAsOn(today) { today = today || R.today(); var y = +today.slice(0, 4), m = +today.slice(5, 7); return m >= 4 && m <= 9 ? y + '-03-31' : today; }
   function fyShort(d) { var y = +d.slice(0, 4), m = +d.slice(5, 7), s = m >= 4 ? y : y - 1; return String(s).slice(2) + '-' + String(s + 1).slice(2); }
-  function refNo(prefix, asOn, n) { return t(prefix || 'BC') + '/' + fyShort(asOn) + '/' + ('00' + n).slice(-3); }
+  function refNo(prefix, asOn, n) { return t(prefix || 'BC') + '/' + fyShort(asOn) + '/' + String(n).padStart(3, '0'); }
   function inr(n) { return R.inr(n); }
   function amtText(v) { return '₹' + inr(Math.abs(v)); }
   function side(v) { return v > 0.004 ? 'Dr' : v < -0.004 ? 'Cr' : ''; }
@@ -150,7 +150,11 @@
     }).filter(function (l) { return l != null; }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
   function unknownPlaces(tpl) { var bad = []; String(tpl || '').replace(/\{(\w+)\}/g, function (a, k) { if (PLACES.indexOf(k.toLowerCase()) < 0 && bad.indexOf(a) < 0) bad.push(a); return a; }); return bad; }
-  function mailto(to, subject, body) { return 'mailto:' + encodeURIComponent(t(to)).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body).slice(0, 1800); }
+  function mailto(to, subject, body) {
+    var cut = '';   /* cut between characters, never in the middle of an escape */
+    Array.from(String(body)).some(function (c) { var e = encodeURIComponent(c); if (cut.length + e.length > 1800) return true; cut += e; return false; });
+    return 'mailto:' + encodeURIComponent(t(to)).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + cut;
+  }
   function fileName(p, ref) { return ('Balance confirmation ' + p.name + (ref ? ' ' + ref.replace(/\//g, '-') : '')).replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90); }
 
   /* ---------- the register: every letter, its texts and two empty columns for the replies ---------- */
